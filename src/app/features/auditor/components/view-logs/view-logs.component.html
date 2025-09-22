@@ -1,0 +1,41 @@
+<div class="card view-logs-card">
+  <h2>System Logs</h2>
+  <app-loading-spinner *ngIf="loading"></app-loading-spinner>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <div class="filter-section">
+    <label for="logSearchTerm">Filter Logs:</label>
+    <input
+      type="text"
+      id="logSearchTerm"
+      [(ngModel)]="searchTerm"
+      (input)="applyFilter()"
+      placeholder="Search log entries"
+    />
+  </div>
+
+  <div class="table-responsive">
+    <table class="logs-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Timestamp</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="filteredLogs.length === 0 && !loading">
+          <td colspan="3" class="no-data">No log entries found.</td>
+        </tr>
+        <tr *ngFor="let log of filteredLogs">
+          <td>{{ log.id }}</td>
+          <td>{{ log.timestamp | date: 'medium' }}</td>
+          <td>{{ log.action }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

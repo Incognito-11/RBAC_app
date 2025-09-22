@@ -1,0 +1,16 @@
+<div class="auditor-container">
+  <aside class="auditor-sidebar">
+    <div class="auditor-info">
+      <h3>Auditor Panel</h3>
+      <p *ngIf="currentUser">Logged in as: {{ currentUser.username }}</p>
+    </div>
+    <nav class="auditor-nav-links">
+      <a routerLink="view-logs" routerLinkActive="auditor-active-link">View System Logs</a>
+      <!-- Add more auditor links here -->
+    </nav>
+  </aside>
+
+  <main class="auditor-content-area">
+    <router-outlet></router-outlet>
+  </main>
+</div>

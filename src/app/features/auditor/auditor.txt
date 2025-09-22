@@ -1,0 +1,384 @@
+// src/app/features/auditor/auditor.module.ts
+import { NgModule } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms'; // For ngModel in filter
+
+import { AuditorRoutingModule } from './auditor-routing.module';
+import { AuditorDashboardComponent } from './components/auditor-dashboard/auditor-dashboard.component';
+import { ViewLogsComponent } from './components/view-logs/view-logs.component';
+import { SharedModule } from 'src/app/shared/shared.module'; // Import SharedModule
+
+@NgModule({
+  declarations: [
+    AuditorDashboardComponent,
+    ViewLogsComponent
+  ],
+  imports: [
+    CommonModule,
+    AuditorRoutingModule,
+    FormsModule, // For search filter in ViewLogsComponent
+    SharedModule // Use shared components/directives/pipes
+  ]
+})
+export class AuditorModule { }
+```typescript
+// src/app/features/auditor/auditor-routing.module.ts
+import { NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
+import { AuditorDashboardComponent } from './components/auditor-dashboard/auditor-dashboard.component';
+import { ViewLogsComponent } from './components/view-logs/view-logs.component';
+import { AuthGuard } from 'src/app/core/auth/auth.guard';
+import { RoleGuard } from 'src/app/core/auth/role.guard';
+
+const routes: Routes = [
+  {
+    path: '',
+    component: AuditorDashboardComponent,
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['Auditor'] }, // Only Auditor can access this module
+    children: [
+      {
+        path: 'view-logs',
+        component: ViewLogsComponent,
+        canActivate: [AuthGuard, RoleGuard],
+        data: { roles: ['Auditor'] }
+      },
+      { path: '', redirectTo: 'view-logs', pathMatch: 'full' } // Default auditor route
+    ]
+  }
+];
+
+@NgModule({
+  imports: [RouterModule.forChild(routes)],
+  exports: [RouterModule]
+})
+export class AuditorRoutingModule { }
+```typescript
+// src/app/features/auditor/components/auditor-dashboard/auditor-dashboard.component.ts
+import { Component, OnInit } from '@angular/core';
+import { AuthService } from 'src/app/core/auth/auth.service';
+import { User } from 'src/app/core/auth/user.model';
+
+@Component({
+  selector: 'app-auditor-dashboard',
+  templateUrl: './auditor-dashboard.component.html',
+  styleUrls: ['./auditor-dashboard.component.scss']
+})
+export class AuditorDashboardComponent implements OnInit {
+  currentUser: User | null = null;
+
+  constructor(private authService: AuthService) {}
+
+  ngOnInit(): void {
+    this.authService.currentUser.subscribe((user) => {
+      this.currentUser = user;
+    });
+  }
+}
+```html
+<!-- src/app/features/auditor/components/auditor-dashboard/auditor-dashboard.component.html -->
+<div class="auditor-container">
+  <aside class="auditor-sidebar">
+    <div class="auditor-info">
+      <h3>Auditor Panel</h3>
+      <p *ngIf="currentUser">Logged in as: {{ currentUser.username }}</p>
+    </div>
+    <nav class="auditor-nav-links">
+      <a routerLink="view-logs" routerLinkActive="auditor-active-link">View System Logs</a>
+      <!-- Add more auditor links here -->
+    </nav>
+  </aside>
+
+  <main class="auditor-content-area">
+    <router-outlet></router-outlet>
+  </main>
+</div>
+```scss
+// src/app/features/auditor/components/auditor-dashboard/auditor-dashboard.component.scss
+.auditor-container {
+  display: flex;
+  min-height: calc(100vh - 60px); // Adjust for global header/footer
+  background-color: #f0f5f0; // Light green-ish background
+}
+
+.auditor-sidebar {
+  width: 280px;
+  background-color: #4caf50; // Green
+  color: white;
+  padding: 25px;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.auditor-info {
+  text-align: center;
+  h3 {
+    margin: 0;
+    font-size: 1.8rem;
+    color: #e8f5e9; // Lighter green
+  }
+  p {
+    margin: 10px 0 0;
+    font-size: 1rem;
+    color: #a5d6a7; // Even lighter green
+  }
+}
+
+.auditor-nav-links {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  a {
+    color: white;
+    text-decoration: none;
+    padding: 15px 20px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    font-size: 1.2rem;
+    font-weight: 500;
+
+    &:hover {
+      background-color: #388e3c; // Darker green
+      transform: translateX(8px);
+    }
+
+    &.auditor-active-link {
+      background-color: #1b5e20; // Even darker green
+      font-weight: bold;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+  }
+}
+
+.auditor-content-area {
+  flex-grow: 1;
+  padding: 30px;
+  background-color: #ffffff; // White background for content
+  border-radius: 8px;
+  margin: 20px;
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+  .auditor-sidebar {
+    width: 220px;
+    padding: 20px;
+  }
+  .auditor-nav-links a {
+    font-size: 1.1rem;
+    padding: 12px 15px;
+  }
+  .auditor-content-area {
+    padding: 20px;
+    margin: 15px;
+  }
+}
+
+@media (max-width: 768px) {
+  .auditor-container {
+    flex-direction: column;
+  }
+
+  .auditor-sidebar {
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    justify-content: center;
+    padding: 15px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    .auditor-info {
+      display: none; // Hide info on small screens
+    }
+    .auditor-nav-links {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      a {
+        margin: 5px;
+        padding: 10px 15px;
+        font-size: 1rem;
+      }
+    }
+  }
+
+  .auditor-content-area {
+    padding: 15px;
+    margin: 10px;
+  }
+}
+```typescript
+// src/app/features/auditor/components/view-logs/view-logs.component.ts
+import { Component, OnInit } from '@angular/core';
+import { ApiService } from 'src/app/core/services/api.service';
+import { HttpErrorResponse } from '@angular/common/http';
+
+interface LogEntry {
+  id: number;
+  timestamp: string;
+  action: string;
+}
+
+@Component({
+  selector: 'app-view-logs',
+  templateUrl: './view-logs.component.html',
+  styleUrls: ['./view-logs.component.scss']
+})
+export class ViewLogsComponent implements OnInit {
+  logs: LogEntry[] = [];
+  filteredLogs: LogEntry[] = [];
+  loading = false;
+  errorMessage: string | null = null;
+  searchTerm: string = '';
+
+  constructor(private apiService: ApiService) {}
+
+  ngOnInit(): void {
+    this.fetchLogs();
+  }
+
+  fetchLogs(): void {
+    this.loading = true;
+    this.errorMessage = null;
+    this.apiService.get<LogEntry[]>('logs').subscribe({
+      next: (data) => {
+        this.logs = data;
+        this.applyFilter(); // Apply filter initially
+        this.loading = false;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage = error.message;
+        this.loading = false;
+      }
+    });
+  }
+
+  applyFilter(): void {
+    if (!this.searchTerm) {
+      this.filteredLogs = [...this.logs];
+    } else {
+      const term = this.searchTerm.toLowerCase();
+      this.filteredLogs = this.logs.filter(log =>
+        log.action.toLowerCase().includes(term) ||
+        log.timestamp.toLowerCase().includes(term)
+      );
+    }
+  }
+}
+```html
+<!-- src/app/features/auditor/components/view-logs/view-logs.component.html -->
+<div class="card view-logs-card">
+  <h2>System Logs</h2>
+  <app-loading-spinner *ngIf="loading"></app-loading-spinner>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <div class="filter-section">
+    <label for="logSearchTerm">Filter Logs:</label>
+    <input
+      type="text"
+      id="logSearchTerm"
+      [(ngModel)]="searchTerm"
+      (input)="applyFilter()"
+      placeholder="Search log entries"
+    />
+  </div>
+
+  <div class="table-responsive">
+    <table class="logs-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Timestamp</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="filteredLogs.length === 0 && !loading">
+          <td colspan="3" class="no-data">No log entries found.</td>
+        </tr>
+        <tr *ngFor="let log of filteredLogs">
+          <td>{{ log.id }}</td>
+          <td>{{ log.timestamp | date: 'medium' }}</td>
+          <td>{{ log.action }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+```scss
+// src/app/features/auditor/components/view-logs/view-logs.component.scss
+.view-logs-card {
+  margin: 20px auto;
+  text-align: center;
+
+  h2 {
+    margin-bottom: 25px;
+    color: #2c3e50;
+  }
+
+  .filter-section {
+    margin-bottom: 20px;
+    text-align: left;
+    label {
+      font-weight: bold;
+      margin-right: 10px;
+      color: #555;
+    }
+    input[type="text"] {
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      width: 300px;
+      max-width: 100%;
+      box-sizing: border-box;
+      &:focus {
+        border-color: #007bff;
+        outline: none;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+      }
+    }
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+  }
+
+  .logs-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f2f2f2;
+      font-weight: bold;
+      color: #333;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+
+    .no-data {
+      text-align: center;
+      font-style: italic;
+      color: #777;
+      padding: 20px;
+    }
+  }
+}

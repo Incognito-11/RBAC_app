@@ -1,0 +1,73 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "username": "admin",
+      "password": "password",
+      "email": "admin@example.com",
+      "role": "Admin",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJBZG1pbiIsImlhdCI6MTY3ODg4NjQwMCwiZXhwIjoxNjc4ODkwMDAwfQ.signature_admin"
+    },
+    {
+      "id": "2",
+      "username": "user",
+      "password": "password",
+      "email": "user@example.com",
+      "role": "User",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjIsInJvbGUiOiJVc2VyIiwiaWF0IjoxNjc4ODg2NDA1LCJleHAiOjE2Nzg4OTAwMDV9.signature_user"
+    },
+    {
+      "id": "3",
+      "username": "auditor",
+      "password": "password",
+      "email": "auditor@example.com",
+      "role": "Auditor",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjMsInJvbGUiOiJBdWRpdG9yIiwiaWF0IjoxNjc4ODg2NDEwLCJleHAiOjE2Nzg4OTAwMTB9.signature_auditor"
+    },
+    {
+      "id": "4",
+      "username": "testuser",
+      "password": "password",
+      "email": "testuser@example.com",
+      "role": "User",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjQsInJvbGUiOiJVc2VyIiwiaWF0IjoxNjc4ODg2NDE1LCJleHAiOjE2Nzg4OTAwMTV9.signature_testuser"
+    },
+    {
+      "id": 396,
+      "username": "anil",
+      "email": "anil@gmail.com",
+      "password": "anil123",
+      "role": "Auditor",
+      "token": "fake-jwt-token-r36h8f"
+    }
+  ],
+  "products": [
+    {
+      "id": "1",
+      "name": "Laptop",
+      "price": 1200
+    },
+    {
+      "id": "2",
+      "name": "Mouse",
+      "price": 25
+    }
+  ],
+  "logs": [
+    {
+      "id": "1",
+      "timestamp": "2023-03-15T10:00:00Z",
+      "action": "User 'admin' logged in."
+    },
+    {
+      "id": "2",
+      "timestamp": "2023-03-15T10:05:00Z",
+      "action": "User 'user' accessed profile."
+    },
+    {
+      "id": "3",
+      "timestamp": "2023-03-15T10:10:00Z",
+      "action": "User 'admin' updated user data."
+    }
+  ]
+}

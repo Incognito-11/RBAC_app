@@ -1,0 +1,70 @@
+<div class="card user-list-card">
+  <h2>User List</h2>
+
+  <!-- Loading Spinner -->
+  <app-loading-spinner *ngIf="loading"></app-loading-spinner>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Filter Input -->
+  <div class="filter-section">
+    <label for="searchTerm">Filter Users:</label>
+    <input
+      type="text"
+      id="searchTerm"
+      [(ngModel)]="searchTerm"
+      (input)="applyFilter()"
+      placeholder="Search by username, email, or role"
+    />
+  </div>
+
+  <!-- User Table -->
+  <div class="table-responsive">
+    <table class="user-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- No Users Found -->
+        <tr *ngIf="filteredUsers.length === 0 && !loading">
+          <td colspan="5" class="no-data">No users found.</td>
+        </tr>
+
+        <!-- User Rows -->
+        <tr *ngFor="let user of filteredUsers">
+          <td>{{ user.id }}</td>
+          <td>{{ user.username }}</td>
+          <td>{{ user.email }}</td>
+          <td>
+            <span
+              [appHighlight]="
+                user.role === 'Admin'
+                  ? 'lightblue'
+                  : user.role === 'Auditor'
+                  ? 'lightgreen'
+                  : 'lightcoral'
+              "
+              [defaultColor]="'transparent'"
+            >
+              {{ user.role }}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-danger" (click)="deleteUser(user.id)">
+              Delete
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

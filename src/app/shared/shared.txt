@@ -1,0 +1,136 @@
+// src/app/shared/shared.module.ts
+import { NgModule } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+
+// Components
+import { LoadingSpinnerComponent } from './components/loading-spinner/loading-spinner.component';
+
+// Directives
+
+import { HighlightDirective } from './directives/highlight.directive';
+
+// Pipes
+import { FilterPipe } from './pipes/filter.pipe';
+
+@NgModule({
+  declarations: [
+    LoadingSpinnerComponent,
+    HighlightDirective,
+    FilterPipe
+  ],
+  imports: [
+    CommonModule,
+    FormsModule, // For ngModel (if used)
+    ReactiveFormsModule, // For Reactive Forms
+    RouterModule // If shared components use routerLink
+  ],
+  exports: [
+    CommonModule, // Re-export CommonModule for directives like ngIf, ngFor
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    LoadingSpinnerComponent,
+    HighlightDirective,
+    FilterPipe
+  ]
+})
+export class SharedModule { }
+```typescript
+// src/app/shared/components/loading-spinner/loading-spinner.component.ts
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-loading-spinner',
+  templateUrl: './loading-spinner.component.html',
+  styleUrls: ['./loading-spinner.component.scss']
+})
+export class LoadingSpinnerComponent { }
+```html
+<!-- src/app/shared/components/loading-spinner/loading-spinner.component.html -->
+<div class="spinner-overlay">
+  <div class="spinner"></div>
+</div>
+```scss
+// src/app/shared/components/loading-spinner/loading-spinner.component.scss
+.spinner-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.4); /* Semi-transparent background */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999; /* Ensure it's on top of everything */
+}
+
+.spinner {
+  border: 8px solid #f3f3f3; /* Light grey */
+  border-top: 8px solid #007bff; /* Blue */
+  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+```typescript
+// src/app/shared/directives/highlight.directive.ts
+import { Directive, ElementRef, HostListener, Input } from '@angular/core';
+
+@Directive({
+  selector: '[appHighlight]'
+})
+export class HighlightDirective {
+  @Input('appHighlight') highlightColor: string = 'yellow'; // Default color
+  @Input() defaultColor: string = ''; // Optional default color
+
+  constructor(private el: ElementRef) {}
+
+  @HostListener('mouseenter') onMouseEnter() {
+    this.highlight(this.highlightColor || 'yellow');
+  }
+
+  @HostListener('mouseleave') onMouseLeave() {
+    this.highlight(this.defaultColor || null);
+  }
+
+  private highlight(color: string | null) {
+    this.el.nativeElement.style.backgroundColor = color;
+  }
+}
+```typescript
+// src/app/shared/pipes/filter.pipe.ts
+import { Pipe, PipeTransform } from '@angular/core';
+
+@Pipe({
+  name: 'filter'
+})
+export class FilterPipe implements PipeTransform {
+  /**
+   * Filters an array of objects based on a search term and a property.
+   * @param items The array of items to filter.
+   * @param searchTerm The string to search for.
+   * @param property The property of the objects to search within.
+   * @returns The filtered array.
+   */
+  transform(items: any[], searchTerm: string, property: string): any[] {
+    if (!items || !searchTerm || !property) {
+      return items;
+    }
+
+    searchTerm = searchTerm.toLowerCase();
+
+    return items.filter(item => {
+      // Ensure the property exists and is a string, then convert to lowercase for case-insensitive search
+      const value = item[property];
+      return value && typeof value === 'string' && value.toLowerCase().includes(searchTerm);
+    });
+  }
+}

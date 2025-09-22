@@ -1,0 +1,443 @@
+// src/app/core/core.module.ts
+import { NgModule, Optional, SkipSelf } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
+import { RouterModule } from '@angular/router';
+
+import { AuthService } from './auth/auth.service';
+import { AuthGuard } from './auth/auth.guard';
+import { RoleGuard } from './auth/role.guard';
+import { AuthInterceptor } from './interceptors/auth.interceptor';
+import { ErrorInterceptor } from './interceptors/error.interceptor';
+import { ApiService } from './services/api.service';
+
+@NgModule({
+  declarations: [],
+  imports: [
+    CommonModule,
+    HttpClientModule, // Required for HTTP_INTERCEPTORS
+    RouterModule // Required for guards to access router
+  ],
+  providers: [
+    AuthService,
+    AuthGuard,
+    RoleGuard,
+    ApiService,
+    // Provide HTTP Interceptors
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: AuthInterceptor,
+      multi: true // Allows multiple interceptors
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: ErrorInterceptor,
+      multi: true // Allows multiple interceptors
+    }
+  ]
+})
+export class CoreModule {
+  // Ensure CoreModule is imported only once in the AppModule
+  constructor(@Optional() @SkipSelf() parentModule: CoreModule) {
+    if (parentModule) {
+      throw new Error(
+        'CoreModule has already been loaded. You should only import CoreModule in the AppModule.'
+      );
+    }
+  }
+}
+```typescript
+// src/app/core/auth/user.model.ts
+export interface User {
+  id: number;
+  username: string;
+  email: string;
+  role: 'Admin' | 'User' | 'Auditor';
+  token?: string; // JWT token
+}
+```typescript
+// src/app/core/auth/auth.service.ts
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { catchError, map, tap } from 'rxjs/operators';
+import { Router } from '@angular/router';
+import { environment } from 'src/environments/environment';
+import { User } from './user.model';
+
+@Injectable({
+  providedIn: 'root' // Provided in root as it's a core service
+})
+export class AuthService {
+  private currentUserSubject: BehaviorSubject<User | null>;
+  public currentUser: Observable<User | null>;
+  private apiUrl = environment.apiUrl;
+
+  constructor(private http: HttpClient, private router: Router) {
+    // Initialize currentUserSubject from localStorage
+    const storedUser = localStorage.getItem('currentUser');
+    this.currentUserSubject = new BehaviorSubject<User | null>(
+      storedUser ? JSON.parse(storedUser) : null
+    );
+    this.currentUser = this.currentUserSubject.asObservable();
+  }
+
+  public get currentUserValue(): User | null {
+    return this.currentUserSubject.value;
+  }
+
+  /**
+   * Registers a new user. In a real app, this would call a backend registration endpoint.
+   * For JSON Server, we'll simulate it by adding a user.
+   * @param user The user object to register.
+   * @returns An observable of the registered user.
+   */
+  register(user: Omit<User, 'id' | 'token'>): Observable<User> {
+    // Simulate user ID generation and token assignment
+    // In a real app, the backend would handle ID and token generation.
+    const newUser: User = {
+      ...user,
+      id: Math.floor(Math.random() * 1000) + 100, // Simple ID generation
+      role: user.role || 'User', // Default role to 'User'
+      token: `fake-jwt-token-${Math.random().toString(36).substring(7)}` // Placeholder token
+    };
+
+    return this.http.post<User>(`${this.apiUrl}/users`, newUser).pipe(
+      tap((registeredUser) => {
+        console.log('User registered:', registeredUser);
+      }),
+      catchError(this.handleError<User>('register'))
+    );
+  }
+
+  /**
+   * Logs in a user.
+   * @param username The username.
+   * @param password The password.
+   * @returns An observable of the logged-in user.
+   */
+  login(username: string, password: string): Observable<User> {
+    // In a real app, this would be a POST request to a /login endpoint
+    // with username/password, and the backend would return user data + JWT.
+    // For JSON Server, we fetch all users and find a match.
+    return this.http.get<User[]>(`${this.apiUrl}/users`).pipe(
+      map((users) => {
+        const user = users.find(
+          (u) => u.username === username && u.password === password
+        );
+        if (user) {
+          // If user found, set current user and store in localStorage
+          localStorage.setItem('currentUser', JSON.stringify(user));
+          this.currentUserSubject.next(user);
+          return user;
+        } else {
+          throw new Error('Invalid credentials');
+        }
+      }),
+      catchError(this.handleError<User>('login'))
+    );
+  }
+
+  /**
+   * Logs out the current user.
+   */
+  logout(): void {
+    // Remove user from localStorage and clear current user subject
+    localStorage.removeItem('currentUser');
+    this.currentUserSubject.next(null);
+    this.router.navigate(['/auth/login']);
+  }
+
+  /**
+   * Checks if the user is authenticated.
+   * @returns True if authenticated, false otherwise.
+   */
+  isAuthenticated(): boolean {
+    return this.currentUserSubject.value !== null;
+  }
+
+  /**
+   * Gets the current user's role.
+   * @returns The user's role string or null if not authenticated.
+   */
+  getUserRole(): string | null {
+    return this.currentUserSubject.value?.role || null;
+  }
+
+  /**
+   * Handles HTTP operation that failed.
+   * Let the app continue.
+   * @param operation - name of the operation that failed
+   * @param result - optional value to return as the observable result
+   */
+  private handleError<T>(operation = 'operation', result?: T) {
+    return (error: any): Observable<T> => {
+      console.error(`${operation} failed:`, error); // Log to console
+
+      // Transform error for component consumption
+      let errorMessage = 'An unknown error occurred!';
+      if (error.error instanceof ErrorEvent) {
+        // Client-side error
+        errorMessage = `Error: ${error.error.message}`;
+      } else if (error.status === 401) {
+        errorMessage = 'Unauthorized: Please log in again.';
+        this.logout(); // Auto-logout on 401
+      } else if (error.status === 403) {
+        errorMessage = 'Forbidden: You do not have permission to access this.';
+      } else if (error.status === 404) {
+        errorMessage = 'Not Found: The requested resource was not found.';
+      } else if (error.status >= 500) {
+        errorMessage = 'Server Error: Please try again later.';
+      } else {
+        // Backend returned an unsuccessful response code.
+        // The response body may contain clues as to what went wrong.
+        errorMessage = `Server returned code ${error.status}: ${
+          error.error?.message || error.statusText
+        }`;
+      }
+
+      // Return an observable with a user-facing error message.
+      return throwError(() => new Error(errorMessage));
+    };
+  }
+}
+```typescript
+// src/app/core/auth/auth.guard.ts
+import { Injectable } from '@angular/core';
+import {
+  CanActivate,
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+  UrlTree,
+  Router
+} from '@angular/router';
+import { Observable } from 'rxjs';
+import { AuthService } from './auth.service';
+import { map } from 'rxjs/operators';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthGuard implements CanActivate {
+  constructor(private authService: AuthService, private router: Router) {}
+
+  canActivate(
+    route: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot
+  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
+    const isAuthenticated = this.authService.isAuthenticated();
+
+    if (isAuthenticated) {
+      return true; // User is authenticated, allow access
+    } else {
+      // User is not authenticated, redirect to login page
+      console.warn('AuthGuard: User not authenticated. Redirecting to login.');
+      return this.router.createUrlTree(['/auth/login'], {
+        queryParams: { returnUrl: state.url }
+      });
+    }
+  }
+}
+```typescript
+// src/app/core/auth/role.guard.ts
+import { Injectable } from '@angular/core';
+import {
+  CanActivate,
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+  UrlTree,
+  Router
+} from '@angular/router';
+import { Observable } from 'rxjs';
+import { AuthService } from './auth.service';
+import { map } from 'rxjs/operators';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class RoleGuard implements CanActivate {
+  constructor(private authService: AuthService, private router: Router) {}
+
+  canActivate(
+    route: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot
+  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
+    const expectedRoles = route.data['roles'] as Array<string>; // Get roles from route data
+
+    if (!expectedRoles) {
+      // If no roles are defined for the route, allow access (or deny based on strictness)
+      console.warn('RoleGuard: No roles defined for this route. Allowing access.');
+      return true;
+    }
+
+    const currentUser = this.authService.currentUserValue;
+
+    if (currentUser && expectedRoles.includes(currentUser.role)) {
+      return true; // User has one of the expected roles, allow access
+    } else {
+      // User is not authorized for this role
+      console.warn(
+        `RoleGuard: User '${currentUser?.username}' (Role: ${currentUser?.role}) not authorized for roles: ${expectedRoles.join(', ')}. Redirecting to dashboard.`
+      );
+      // Redirect to a dashboard or unauthorized page
+      return this.router.createUrlTree(['/dashboard']); // Or a specific 'unauthorized' page
+    }
+  }
+}
+```typescript
+// src/app/core/interceptors/auth.interceptor.ts
+import { Injectable } from '@angular/core';
+import {
+  HttpRequest,
+  HttpHandler,
+  HttpEvent,
+  HttpInterceptor
+} from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+
+@Injectable()
+export class AuthInterceptor implements HttpInterceptor {
+  constructor(private authService: AuthService) {}
+
+  intercept(
+    request: HttpRequest<unknown>,
+    next: HttpHandler
+  ): Observable<HttpEvent<unknown>> {
+    // Get the token from AuthService
+    const currentUser = this.authService.currentUserValue;
+    const authToken = currentUser?.token;
+
+    // If a token exists, clone the request and add the Authorization header
+    if (authToken) {
+      request = request.clone({
+        setHeaders: {
+          Authorization: `Bearer ${authToken}`
+        }
+      });
+    }
+
+    // Pass the cloned request to the next handler
+    return next.handle(request);
+  }
+}
+```typescript
+// src/app/core/interceptors/error.interceptor.ts
+import { Injectable } from '@angular/core';
+import {
+  HttpRequest,
+  HttpHandler,
+  HttpEvent,
+  HttpInterceptor,
+  HttpErrorResponse
+} from '@angular/common/http';
+import { Observable, throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { Router } from '@angular/router';
+import { AuthService } from '../auth/auth.service'; // Assuming AuthService handles logout
+
+@Injectable()
+export class ErrorInterceptor implements HttpInterceptor {
+  constructor(private router: Router, private authService: AuthService) {}
+
+  intercept(
+    request: HttpRequest<unknown>,
+    next: HttpHandler
+  ): Observable<HttpEvent<unknown>> {
+    return next.handle(request).pipe(
+      catchError((error: HttpErrorResponse) => {
+        let errorMessage = 'An unknown error occurred!';
+        if (error.error instanceof ErrorEvent) {
+          // Client-side or network error
+          errorMessage = `Error: ${error.error.message}`;
+        } else {
+          // Backend returned an unsuccessful response code.
+          // The response body may contain clues as to what went wrong.
+          switch (error.status) {
+            case 400:
+              errorMessage = `Bad Request: ${error.error?.message || error.statusText}`;
+              break;
+            case 401:
+              errorMessage = 'Unauthorized: Session expired or invalid credentials. Please log in again.';
+              this.authService.logout(); // Auto-logout on 401
+              break;
+            case 403:
+              errorMessage = 'Forbidden: You do not have permission to access this resource.';
+              // Optionally redirect to a forbidden page
+              // this.router.navigate(['/forbidden']);
+              break;
+            case 404:
+              errorMessage = 'Not Found: The requested resource was not found.';
+              break;
+            case 500:
+              errorMessage = 'Server Error: Something went wrong on the server.';
+              break;
+            default:
+              errorMessage = `Error Code: ${error.status}\nMessage: ${
+                error.error?.message || error.statusText
+              }`;
+              break;
+          }
+        }
+        console.error('HTTP Error caught by interceptor:', errorMessage, error);
+        // You can also emit this error to a notification service
+        // this.notificationService.showError(errorMessage);
+        return throwError(() => new Error(errorMessage));
+      })
+    );
+  }
+}
+```typescript
+// src/app/core/services/api.service.ts
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from 'src/environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ApiService {
+  private apiUrl = environment.apiUrl;
+
+  constructor(private http: HttpClient) {}
+
+  /**
+   * Generic GET request.
+   * @param path The API endpoint path (e.g., 'users', 'products/1').
+   * @param params Optional query parameters.
+   * @returns An observable of the response.
+   */
+  get<T>(path: string, params?: any): Observable<T> {
+    return this.http.get<T>(`${this.apiUrl}/${path}`, { params });
+  }
+
+  /**
+   * Generic POST request.
+   * @param path The API endpoint path.
+   * @param body The request body.
+   * @returns An observable of the response.
+   */
+  post<T>(path: string, body: any): Observable<T> {
+    return this.http.post<T>(`${this.apiUrl}/${path}`, body);
+  }
+
+  /**
+   * Generic PUT request.
+   * @param path The API endpoint path.
+   * @param body The request body.
+   * @returns An observable of the response.
+   */
+  put<T>(path: string, body: any): Observable<T> {
+    return this.http.put<T>(`${this.apiUrl}/${path}`, body);
+  }
+
+  /**
+   * Generic DELETE request.
+   * @param path The API endpoint path.
+   * @returns An observable of the response.
+   */
+  delete<T>(path: string): Observable<T> {
+    return this.http.delete<T>(`${this.apiUrl}/${path}`);
+  }
+}

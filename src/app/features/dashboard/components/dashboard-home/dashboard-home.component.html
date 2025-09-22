@@ -1,0 +1,36 @@
+<div class="dashboard-container">
+  <aside class="sidebar">
+    <div class="user-info">
+      <h3>Welcome, {{ currentUser?.username }}!</h3>
+      <p>Role: <span
+        [appHighlight]="
+          currentUser?.role === 'Admin'
+            ? 'lightblue'
+            : currentUser?.role === 'Auditor'
+            ? 'lightgreen'
+            : 'lightcoral'
+        "
+        [defaultColor]="'transparent'"
+      >
+        {{ currentUser?.role }}
+      </span></p>
+    </div>
+    <nav class="nav-links">
+      <a routerLink="profile" routerLinkActive="active-link">My Profile</a>
+      <ng-container *ngIf="currentUser?.role === 'Admin' || currentUser?.role === 'Auditor'">
+        <a routerLink="users" routerLinkActive="active-link">View Users</a>
+      </ng-container>
+      <ng-container *ngIf="currentUser?.role === 'Admin'">
+        <a routerLink="/admin" routerLinkActive="active-link">Admin Panel</a>
+      </ng-container>
+      <ng-container *ngIf="currentUser?.role === 'Auditor'">
+        <a routerLink="/auditor" routerLinkActive="active-link">Auditor Panel</a>
+      </ng-container>
+    </nav>
+    <button class="logout-btn" (click)="logout()">Logout</button>
+  </aside>
+
+  <main class="content-area">
+    <router-outlet></router-outlet>
+  </main>
+</div>

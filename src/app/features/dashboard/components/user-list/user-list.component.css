@@ -1,0 +1,75 @@
+.user-list-card {
+  margin: 20px auto;
+  text-align: center;
+
+  h2 {
+    margin-bottom: 25px;
+    color: #2c3e50;
+  }
+
+  .filter-section {
+    margin-bottom: 20px;
+    text-align: left;
+    label {
+      font-weight: bold;
+      margin-right: 10px;
+      color: #555;
+    }
+    input[type="text"] {
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      width: 300px;
+      max-width: 100%;
+      box-sizing: border-box;
+      &:focus {
+        border-color: #007bff;
+        outline: none;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+      }
+    }
+  }
+
+  .table-responsive {
+    overflow-x: auto; /* Ensures table is scrollable on small screens */
+  }
+
+  .user-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f2f2f2;
+      font-weight: bold;
+      color: #333;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+
+    .no-data {
+      text-align: center;
+      font-style: italic;
+      color: #777;
+      padding: 20px;
+    }
+
+    button {
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      margin: 0 5px;
+    }
+  }
+}

@@ -1,0 +1,145 @@
+<div class="card manage-users-card">
+  <h2>Manage Users</h2>
+
+  <app-loading-spinner *ngIf="loading"></app-loading-spinner>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+  <div *ngIf="successMessage" class="alert alert-success">
+    {{ successMessage }}
+  </div>
+
+  <!-- User Form Section -->
+  <div class="user-form-section">
+    <h3>{{ isEditMode ? 'Edit User' : 'Add New User' }}</h3>
+    <form [formGroup]="userForm" (ngSubmit)="submitUserForm()">
+      
+      <!-- Username -->
+      <div class="form-group">
+        <label for="username">Username:</label>
+        <input
+          type="text"
+          id="username"
+          formControlName="username"
+          [ngClass]="{ 'is-invalid': userForm.get('username')?.invalid && userForm.get('username')?.touched }"
+        />
+        <div *ngIf="userForm.get('username')?.invalid && userForm.get('username')?.touched" class="error-message">
+          <div *ngIf="userForm.get('username')?.errors?.['required']">Username is required.</div>
+        </div>
+      </div>
+
+      <!-- Email -->
+      <div class="form-group">
+        <label for="email">Email:</label>
+        <input
+          type="email"
+          id="email"
+          formControlName="email"
+          [ngClass]="{ 'is-invalid': userForm.get('email')?.invalid && userForm.get('email')?.touched }"
+        />
+        <div *ngIf="userForm.get('email')?.invalid && userForm.get('email')?.touched" class="error-message">
+          <div *ngIf="userForm.get('email')?.errors?.['required']">Email is required.</div>
+          <div *ngIf="userForm.get('email')?.errors?.['email']">Please enter a valid email.</div>
+        </div>
+      </div>
+
+      <!-- Role -->
+      <div class="form-group">
+        <label for="role">Role:</label>
+        <select
+          id="role"
+          formControlName="role"
+          [ngClass]="{ 'is-invalid': userForm.get('role')?.invalid && userForm.get('role')?.touched }"
+        >
+          <option value="User">User</option>
+          <option value="Admin">Admin</option>
+          <option value="Auditor">Auditor</option>
+        </select>
+        <div *ngIf="userForm.get('role')?.invalid && userForm.get('role')?.touched" class="error-message">
+          <div *ngIf="userForm.get('role')?.errors?.['required']">Role is required.</div>
+        </div>
+      </div>
+
+      <!-- Password (only in add mode) -->
+      <div class="form-group" *ngIf="!isEditMode">
+        <label for="password">Password:</label>
+        <input
+          type="password"
+          id="password"
+          formControlName="password"
+          [ngClass]="{ 'is-invalid': userForm.get('password')?.invalid && userForm.get('password')?.touched }"
+        />
+        <div *ngIf="userForm.get('password')?.invalid && userForm.get('password')?.touched" class="error-message">
+          <div *ngIf="userForm.get('password')?.errors?.['required']">Password is required.</div>
+          <div *ngIf="userForm.get('password')?.errors?.['minlength']">Password must be at least 6 characters.</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <button type="submit" [disabled]="userForm.invalid">
+          {{ isEditMode ? 'Update User' : 'Add User' }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="resetForm()">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <hr />
+
+  <!-- Filter Section -->
+  <div class="filter-section">
+    <label for="userSearchTerm">Filter Users:</label>
+    <input
+      type="text"
+      id="userSearchTerm"
+      [(ngModel)]="searchTerm"
+      (input)="applyFilter()"
+      placeholder="Search by username, email, or role"
+    />
+  </div>
+
+  <!-- User List Table -->
+  <div class="table-responsive">
+    <table class="user-management-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="filteredUser.length === 0 && !loading">
+          <td colspan="5" class="no-data">No users found.</td>
+        </tr>
+        <tr *ngFor="let user of filteredUser">
+          <td>{{ user.id }}</td>
+          <td>{{ user.username }}</td>
+          <td>{{ user.email }}</td>
+          <td>
+            <span
+              [appHighlight]="
+                user.role === 'Admin'
+                  ? 'lightblue'
+                  : user.role === 'Auditor'
+                  ? 'lightgreen'
+                  : 'lightcoral'
+              "
+              [defaultColor]="'transparent'"
+            >
+              {{ user.role }}
+            </span>
+          </td>
+          <td>
+            <button class="btn-secondary" (click)="editUser(user)">Edit</button>
+            <button class="btn-danger" (click)="deleteUser(user.id)">Delete</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

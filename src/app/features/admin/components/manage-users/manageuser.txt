@@ -1,0 +1,171 @@
+```typescript
+// src/app/features/admin/components/manage-users/manage-users.component.ts
+import { Component, OnInit } from '@angular/core';
+import { ApiService } from 'src/app/core/services/api.service';
+import { User } from 'src/app/core/auth/user.model';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+
+@Component({
+  selector: 'app-manage-users',
+  templateUrl: './manage-users.component.html',
+  styleUrls: ['./manage-users.component.scss']
+})
+export class ManageUsersComponent implements OnInit {
+  users: User[] = [];
+  filteredUsers: User[] = [];
+  loading = false;
+  errorMessage: string | null = null;
+  successMessage: string | null = null;
+  searchTerm: string = '';
+
+  userForm!: FormGroup;
+  isEditMode: boolean = false;
+  selectedUserId: number | null = null;
+
+  constructor(private apiService: ApiService, private fb: FormBuilder) {}
+
+  ngOnInit(): void {
+    this.fetchUsers();
+    this.initUserForm();
+  }
+
+  initUserForm(): void {
+    this.userForm = this.fb.group({
+      username: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      role: ['User', Validators.required],
+      password: [''] // Password is optional for edit, required for new
+    });
+  }
+
+  fetchUsers(): void {
+    this.loading = true;
+    this.errorMessage = null;
+    this.apiService.get<User[]>('users').subscribe({
+      next: (data) => {
+        this.users = data;
+        this.applyFilter();
+        this.loading = false;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage = error.message;
+        this.loading = false;
+      }
+    });
+  }
+
+  applyFilter(): void {
+    if (!this.searchTerm) {
+      this.filteredUsers = [...this.users];
+    } else {
+      const term = this.searchTerm.toLowerCase();
+      this.filteredUsers = this.users.filter(user =>
+        user.username.toLowerCase().includes(term) ||
+        user.email.toLowerCase().includes(term) ||
+        user.role.toLowerCase().includes(term)
+      );
+    }
+  }
+
+  editUser(user: User): void {
+    this.isEditMode = true;
+    this.selectedUserId = user.id;
+    this.userForm.patchValue({
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      password: '' // Do not pre-fill password for security
+    });
+    // Set password as not required for edit mode
+    this.userForm.get('password')?.clearValidators();
+    this.userForm.get('password')?.updateValueAndValidity();
+  }
+
+  addUser(): void {
+    this.isEditMode = false;
+    this.selectedUserId = null;
+    this.userForm.reset({ role: 'User' });
+    // Set password as required for add mode
+    this.userForm.get('password')?.setValidators([Validators.required, Validators.minLength(6)]);
+    this.userForm.get('password')?.updateValueAndValidity();
+  }
+
+  submitUserForm(): void {
+    this.errorMessage = null;
+    this.successMessage = null;
+    this.loading = true;
+
+    if (this.userForm.invalid) {
+      this.userForm.markAllAsTouched();
+      this.loading = false;
+      this.errorMessage = 'Please correct the form errors.';
+      return;
+    }
+
+    const userData = this.userForm.value;
+
+    if (this.isEditMode && this.selectedUserId) {
+      // Update existing user
+      this.apiService.put<User>(`users/${this.selectedUserId}`, { ...userData, id: this.selectedUserId }).subscribe({
+        next: (response) => {
+          this.successMessage = 'User updated successfully!';
+          this.fetchUsers(); // Refresh list
+          this.resetForm();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.errorMessage = error.message;
+          this.loading = false;
+        }
+      });
+    } else {
+      // Add new user
+      // Simulate ID and token for new user (JSON Server specific)
+      const newUser: User = {
+        ...userData,
+        id: Math.floor(Math.random() * 10000) + 1000, // Unique ID
+        token: `fake-jwt-token-${Math.random().toString(36).substring(7)}`
+      };
+      this.apiService.post<User>('users', newUser).subscribe({
+        next: (response) => {
+          this.successMessage = 'User added successfully!';
+          this.fetchUsers(); // Refresh list
+          this.resetForm();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.errorMessage = error.message;
+          this.loading = false;
+        }
+      });
+    }
+  }
+
+  deleteUser(userId: number): void {
+    if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+      this.loading = true;
+      this.errorMessage = null;
+      this.successMessage = null;
+      this.apiService.delete(`users/${userId}`).subscribe({
+        next: () => {
+          this.successMessage = 'User deleted successfully!';
+          this.fetchUsers(); // Refresh list
+          this.resetForm();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.errorMessage = error.message;
+          this.loading = false;
+        }
+      });
+    }
+  }
+
+  resetForm(): void {
+    this.userForm.reset({ role: 'User' });
+    this.isEditMode = false;
+    this.selectedUserId = null;
+    this.loading = false;
+    // Reset password validation for future additions
+    this.userForm.get('password')?.setValidators([Validators.required, Validators.minLength(6)]);
+    this.userForm.get('password')?.updateValueAndValidity();
+  }
+}

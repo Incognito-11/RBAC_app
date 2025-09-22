@@ -1,0 +1,46 @@
+<div class="card profile-card">
+  <h2>My Profile</h2>
+  <app-loading-spinner *ngIf="loading"></app-loading-spinner>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+  <div *ngIf="successMessage" class="alert alert-success">
+    {{ successMessage }}
+  </div>
+
+  <div *ngIf="currentUser" class="profile-details">
+    <div class="detail-item">
+      <strong>Username:</strong> {{ currentUser.username }}
+    </div>
+    <div class="detail-item">
+      <strong>Email:</strong> {{ currentUser.email }}
+    </div>
+    <div class="detail-item">
+      <strong>Role:</strong>
+      <span [appHighlight]="
+        currentUser.role === 'Admin'
+          ? 'lightblue'
+          : currentUser.role === 'Auditor'
+          ? 'lightgreen'
+          : 'lightcoral'
+      " [defaultColor]="'transparent'">
+        {{ currentUser.role }}
+      </span>
+
+    </div>
+    <div class="detail-item">
+      <strong>User ID:</strong> {{ currentUser.id }}
+    </div>
+    <!-- Example of an editable field (requires ReactiveForms for proper handling) -->
+    <div class="form-group">
+      <label for="emailUpdate">Update Email:</label>
+      <input type="email" id="emailUpdate" [(ngModel)]="currentUser.email" placeholder="Enter new email" />
+    </div>
+    <button (click)="updateProfile()">Update Profile</button>
+  </div>
+
+  <div *ngIf="!currentUser && !loading" class="alert alert-danger">
+    User profile not found. Please log in.
+  </div>
+</div>
